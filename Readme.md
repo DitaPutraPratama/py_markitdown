@@ -82,8 +82,6 @@ http://127.0.0.1:5000
 | EPUB       | E-book                        |
 | MSG        | Email Outlook                 |
 
-> **Catatan:** Format gambar (JPG/PNG) dan audio (WAV/MP3) membutuhkan API key AI untuk dapat dikonversi. Tanpa API key, hasil akan kosong.
-
 ---
 
 ## Menghentikan Server
