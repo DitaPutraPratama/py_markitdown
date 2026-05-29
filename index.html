@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="id">
+    <head>
+        <link rel="icon" type="image/png" href="/static/favicon.png" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>MarkItDown GUI</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            :root {
+                --bg: #0f0f0f;
+                --surface: #1a1a1a;
+                --surface2: #242424;
+                --border: #2e2e2e;
+                --border2: #3a3a3a;
+                --text: #e8e8e8;
+                --muted: #888;
+                --accent: #c8f55a;
+                --accent-dim: rgba(200, 245, 90, 0.12);
+                --danger: #ff5f57;
+                --mono: 'IBM Plex Mono', monospace;
+                --sans: 'IBM Plex Sans', sans-serif;
+            }
+
+            body {
+                background: var(--bg);
+                color: var(--text);
+                font-family: var(--sans);
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+            }
+
+            header {
+                border-bottom: 1px solid var(--border);
+                padding: 1rem 2rem;
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+            }
+
+            .logo {
+                font-family: var(--mono);
+                font-size: 13px;
+                font-weight: 500;
+                color: var(--accent);
+                letter-spacing: 0.05em;
+                text-transform: uppercase;
+            }
+
+            .logo span {
+                color: var(--muted);
+                margin: 0 6px;
+            }
+
+            .badge {
+                font-family: var(--mono);
+                font-size: 10px;
+                background: var(--accent-dim);
+                color: var(--accent);
+                border: 1px solid rgba(200, 245, 90, 0.3);
+                padding: 2px 8px;
+                border-radius: 2px;
+                letter-spacing: 0.08em;
+            }
+
+            main {
+                flex: 1;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto 1fr;
+                gap: 0;
+                height: calc(100vh - 57px);
+            }
+
+            .panel {
+                border-right: 1px solid var(--border);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            .panel:last-child {
+                border-right: none;
+            }
+
+            .panel-header {
+                padding: 12px 20px;
+                border-bottom: 1px solid var(--border);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                background: var(--surface);
+                flex-shrink: 0;
+            }
+
+            .panel-title {
+                font-family: var(--mono);
+                font-size: 11px;
+                color: var(--muted);
+                text-transform: uppercase;
+                letter-spacing: 0.1em;
+            }
+
+            .panel-body {
+                flex: 1;
+                overflow: auto;
+                padding: 24px;
+                position: relative;
+            }
+
+            /* Drop zone */
+            #dropzone {
+                border: 1.5px dashed var(--border2);
+                border-radius: 4px;
+                padding: 48px 24px;
+                text-align: center;
+                cursor: pointer;
+                transition: all 0.15s;
+                background: var(--surface);
+                position: relative;
+            }
+
+            #dropzone:hover,
+            #dropzone.drag-over {
+                border-color: var(--accent);
+                background: var(--accent-dim);
+            }
+
+            #dropzone input[type='file'] {
+                position: absolute;
+                inset: 0;
+                opacity: 0;
+                cursor: pointer;
+                width: 100%;
+                height: 100%;
+            }
+
+            .drop-icon {
+                font-size: 32px;
+                margin-bottom: 12px;
+                opacity: 0.4;
+            }
+
+            .drop-title {
+                font-family: var(--mono);
+                font-size: 13px;
+                color: var(--text);
+                margin-bottom: 6px;
+            }
+
+            .drop-sub {
+                font-size: 12px;
+                color: var(--muted);
+                line-height: 1.6;
+            }
+
+            /* File info */
+            #file-info {
+                display: none;
+                margin-top: 16px;
+                background: var(--surface2);
+                border: 1px solid var(--border);
+                border-radius: 4px;
+                padding: 12px 16px;
+                font-family: var(--mono);
+                font-size: 12px;
+            }
+
+            .file-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                color: var(--text);
+            }
+
+            .file-size {
+                color: var(--muted);
+                margin-left: auto;
+            }
+
+            /* Supported formats */
+            .formats {
+                margin-top: 20px;
+            }
+
+            .formats-title {
+                font-family: var(--mono);
+                font-size: 10px;
+                color: var(--muted);
+                text-transform: uppercase;
+                letter-spacing: 0.1em;
+                margin-bottom: 8px;
+            }
+
+            .format-tags {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .tag {
+                font-family: var(--mono);
+                font-size: 10px;
+                color: var(--muted);
+                border: 1px solid var(--border);
+                padding: 3px 8px;
+                border-radius: 2px;
+            }
+
+            /* Convert button */
+            #convert-btn {
+                margin-top: 20px;
+                width: 100%;
+                background: var(--accent);
+                color: #0f0f0f;
+                border: none;
+                padding: 12px;
+                font-family: var(--mono);
+                font-size: 13px;
+                font-weight: 500;
+                letter-spacing: 0.05em;
+                text-transform: uppercase;
+                cursor: pointer;
+                border-radius: 3px;
+                transition: opacity 0.15s;
+                display: none;
+            }
+
+            #convert-btn:hover {
+                opacity: 0.85;
+            }
+            #convert-btn:disabled {
+                opacity: 0.4;
+                cursor: not-allowed;
+            }
+
+            /* Loading */
+            #loading {
+                display: none;
+                margin-top: 16px;
+                font-family: var(--mono);
+                font-size: 12px;
+                color: var(--muted);
+                align-items: center;
+                gap: 8px;
+            }
+
+            .spinner {
+                width: 14px;
+                height: 14px;
+                border: 1.5px solid var(--border2);
+                border-top-color: var(--accent);
+                border-radius: 50%;
+                animation: spin 0.7s linear infinite;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            /* Error */
+            #error-msg {
+                display: none;
+                margin-top: 12px;
+                background: rgba(255, 95, 87, 0.1);
+                border: 1px solid rgba(255, 95, 87, 0.3);
+                color: var(--danger);
+                font-family: var(--mono);
+                font-size: 12px;
+                padding: 10px 14px;
+                border-radius: 3px;
+            }
+
+            /* Output */
+            #output-placeholder {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                height: 100%;
+                gap: 8px;
+                opacity: 0.3;
+            }
+
+            #output-placeholder p {
+                font-family: var(--mono);
+                font-size: 12px;
+                color: var(--muted);
+            }
+
+            #markdown-output {
+                display: none;
+                font-family: var(--mono);
+                font-size: 12.5px;
+                line-height: 1.7;
+                color: var(--text);
+                white-space: pre-wrap;
+                word-break: break-word;
+            }
+
+            .output-actions {
+                display: none;
+                gap: 8px;
+            }
+
+            .btn-sm {
+                font-family: var(--mono);
+                font-size: 10px;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                padding: 5px 12px;
+                border-radius: 2px;
+                cursor: pointer;
+                transition: all 0.15s;
+                border: 1px solid var(--border2);
+                background: transparent;
+                color: var(--muted);
+            }
+
+            .btn-sm:hover {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+
+            .btn-sm.copied {
+                color: var(--accent);
+                border-color: var(--accent);
+            }
+
+            /* Scrollbar */
+            ::-webkit-scrollbar {
+                width: 4px;
+                height: 4px;
+            }
+            ::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            ::-webkit-scrollbar-thumb {
+                background: var(--border2);
+                border-radius: 2px;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <div class="logo">MarkItDown <span>/</span> GUI</div>
+            <div class="badge">LOCAL</div>
+        </header>
+
+        <main>
+            <!-- Left panel: input -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Input</span>
+                </div>
+                <div class="panel-body">
+                    <div id="dropzone">
+                        <input
+                            type="file"
+                            id="file-input"
+                            accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.csv,.json,.xml,.zip,.jpg,.jpeg,.png,.gif,.wav,.mp3"
+                        />
+                        <div class="drop-icon">&#x2B06;</div>
+                        <div class="drop-title">
+                            Drop file atau klik untuk pilih
+                        </div>
+                        <div class="drop-sub">
+                            Seret file ke sini<br />atau klik untuk browse
+                        </div>
+                    </div>
+
+                    <div id="file-info">
+                        <div class="file-row">
+                            <span id="file-name">-</span>
+                            <span class="file-size" id="file-size">-</span>
+                        </div>
+                    </div>
+
+                    <button
+                        id="clear-btn"
+                        onclick="clearFile()"
+                        style="display: none; margin-top: 8px; width: 100%"
+                        class="btn-sm"
+                    >
+                        &#x2715; Hapus file
+                    </button>
+
+                    <div id="error-msg"></div>
+
+                    <div id="loading">
+                        <div class="spinner"></div>
+                        <span>Mengkonversi...</span>
+                    </div>
+
+                    <button id="convert-btn" onclick="convertFile()">
+                        Konversi &#x2192; Markdown
+                    </button>
+
+                    <div class="formats" style="margin-top: 24px">
+                        <div class="formats-title">Format didukung</div>
+                        <div class="format-tags">
+                            <span class="tag">PDF</span>
+                            <span class="tag">DOCX</span>
+                            <span class="tag">PPTX</span>
+                            <span class="tag">XLSX</span>
+                            <span class="tag">HTML</span>
+                            <span class="tag">CSV</span>
+                            <span class="tag">JSON</span>
+                            <span class="tag">XML</span>
+                            <span class="tag">ZIP</span>
+                            <span class="tag">EPUB</span>
+                            <span class="tag">MSG</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right panel: output -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Output -- Markdown</span>
+                    <div class="output-actions" id="output-actions">
+                        <button
+                            class="btn-sm"
+                            id="copy-btn"
+                            onclick="copyMarkdown()"
+                        >
+                            Salin
+                        </button>
+                        <button class="btn-sm" onclick="downloadMarkdown()">
+                            Unduh .md
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div id="output-placeholder">
+                        <p>Hasil markdown muncul di sini</p>
+                    </div>
+                    <pre id="markdown-output"></pre>
+                </div>
+            </div>
+        </main>
+
+        <script>
+            let currentFile = null
+            let currentFilename = ''
+
+            const fileInput = document.getElementById('file-input')
+            const dropzone = document.getElementById('dropzone')
+            const fileInfo = document.getElementById('file-info')
+            const fileName = document.getElementById('file-name')
+            const fileSize = document.getElementById('file-size')
+            const convertBtn = document.getElementById('convert-btn')
+            const loading = document.getElementById('loading')
+            const errorMsg = document.getElementById('error-msg')
+            const markdownOutput = document.getElementById('markdown-output')
+            const outputPlaceholder =
+                document.getElementById('output-placeholder')
+            const outputActions = document.getElementById('output-actions')
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files[0]) handleFile(e.target.files[0])
+            })
+
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault()
+                dropzone.classList.add('drag-over')
+            })
+
+            dropzone.addEventListener('dragleave', () =>
+                dropzone.classList.remove('drag-over')
+            )
+
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault()
+                dropzone.classList.remove('drag-over')
+                if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0])
+            })
+
+            function handleFile(file) {
+                currentFile = file
+                currentFilename = file.name
+                fileName.textContent = file.name
+                fileSize.textContent = formatSize(file.size)
+                fileInfo.style.display = 'block'
+                convertBtn.style.display = 'block'
+                document.getElementById('clear-btn').style.display = 'block'
+                errorMsg.style.display = 'none'
+            }
+
+            function clearFile() {
+                currentFile = null
+                currentFilename = ''
+                fileInput.value = ''
+                fileInfo.style.display = 'none'
+                convertBtn.style.display = 'none'
+                document.getElementById('clear-btn').style.display = 'none'
+                errorMsg.style.display = 'none'
+                markdownOutput.style.display = 'none'
+                markdownOutput.textContent = ''
+                outputPlaceholder.style.display = 'flex'
+                outputActions.style.display = 'none'
+            }
+
+            function formatSize(bytes) {
+                if (bytes < 1024) return bytes + ' B'
+                if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB'
+                return (bytes / 1048576).toFixed(1) + ' MB'
+            }
+
+            async function convertFile() {
+                if (!currentFile) return
+
+                convertBtn.disabled = true
+                loading.style.display = 'flex'
+                errorMsg.style.display = 'none'
+
+                const formData = new FormData()
+                formData.append('file', currentFile)
+
+                try {
+                    const res = await fetch('/convert', {
+                        method: 'POST',
+                        body: formData,
+                    })
+                    const data = await res.json()
+
+                    if (data.error) {
+                        showError(data.error)
+                    } else {
+                        showOutput(data.markdown)
+                    }
+                } catch (e) {
+                    showError(
+                        'Gagal terhubung ke server. Pastikan app.py berjalan.'
+                    )
+                } finally {
+                    convertBtn.disabled = false
+                    loading.style.display = 'none'
+                }
+            }
+
+            function showError(msg) {
+                errorMsg.textContent = 'Error: ' + msg
+                errorMsg.style.display = 'block'
+            }
+
+            function showOutput(text) {
+                markdownOutput.textContent = text
+                markdownOutput.style.display = 'block'
+                outputPlaceholder.style.display = 'none'
+                outputActions.style.display = 'flex'
+            }
+
+            function copyMarkdown() {
+                navigator.clipboard.writeText(markdownOutput.textContent)
+                const btn = document.getElementById('copy-btn')
+                btn.textContent = 'Tersalin!'
+                btn.classList.add('copied')
+                setTimeout(() => {
+                    btn.textContent = 'Salin'
+                    btn.classList.remove('copied')
+                }, 2000)
+            }
+
+            function downloadMarkdown() {
+                const base = currentFilename.replace(/\.[^.]+$/, '')
+                const blob = new Blob([markdownOutput.textContent], {
+                    type: 'text/markdown',
+                })
+                const a = document.createElement('a')
+                a.href = URL.createObjectURL(blob)
+                a.download = base + '.md'
+                a.click()
+            }
+        </script>
+    </body>
+</html>
